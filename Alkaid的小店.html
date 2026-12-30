@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#eaf4fc">
+<title>Alkaid的小店 · 交互手账定制单</title>
+<style>
+:root{
+  --bg1:#eaf4fc; --bg2:#f6fbff; --ink:#334455; --deep:#2b5882; --soft:#758fa8;
+  --main:#7bb5e6; --paper:#ffffff; --line:rgba(123,181,230,.2);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg1);color:var(--ink);font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  line-height:1.6;padding:calc(16px + env(safe-area-inset-top)) 16px calc(36px + env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;align-items:center}
+
+.wrap{width:100%;max-width:440px;display:flex;flex-direction:column;gap:14px}
+
+/* 店铺招牌卡片 */
+.shop-card{background:linear-gradient(150deg,#ffffff,#f0f7fe);border:2px solid #cce3f7;border-radius:22px;
+  padding:20px 18px;box-shadow:0 10px 26px rgba(43,88,130,.1);position:relative}
+.shop-header{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.shop-avatar{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#cbe5fa,#edf6fe);
+  border:2px solid #fff;box-shadow:0 4px 12px rgba(43,88,130,.15);display:flex;align-items:center;
+  justify-content:center;font-size:24px;flex-shrink:0;overflow:hidden;position:relative}
+.shop-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.shop-title h1{font-size:17.5px;color:var(--deep);font-weight:800;letter-spacing:1px}
+.shop-title p{font-size:12px;color:var(--soft);margin-top:2px}
+.shop-welcome{font-size:13px;color:#4c5f73;line-height:1.65;background:rgba(255,255,255,.78);
+  border-radius:14px;padding:12px 14px;border:1px solid #ddecfa}
+.shop-rules{margin-top:10px;font-size:12px;color:#55697d;line-height:1.65;display:flex;flex-direction:column;gap:5px}
+.shop-rules li{list-style:none;position:relative;padding-left:14px}
+.shop-rules li::before{content:"✦";position:absolute;left:0;color:var(--main);font-size:10px;top:1px}
+.kaomoji{display:inline-block;white-space:nowrap;margin-top:2px}
+
+/* 分类标签栏：露半截 + 右侧微光渐隐暗示可滑动 */
+.tabs-outer{position:relative;width:100%}
+.tabs-outer::after{content:"";position:absolute;top:0;right:0;bottom:8px;width:44px;pointer-events:none;
+  background:linear-gradient(90deg,rgba(234,244,252,0),var(--bg1) 92%)}
+.tabs-wrap{padding:2px 0 12px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.tabs-wrap::-webkit-scrollbar{display:none}
+.tabs{display:inline-flex;gap:8px;padding:2px 36px 2px 2px}
+.tab-pill{padding:8px 15px;border-radius:999px;font-size:12.5px;font-weight:700;white-space:nowrap;
+  border:1.5px solid #d0e4f7;background:#fff;color:var(--soft);transition:.2s}
+.tab-pill.active{background:var(--main);color:#fff;border-color:var(--main);box-shadow:0 5px 14px rgba(123,181,230,.32)}
+
+/* 模板选择卡 */
+.tpl-section{display:flex;flex-direction:column;gap:8px}
+.section-title{font-size:14px;font-weight:800;color:var(--deep);display:flex;align-items:center;gap:6px}
+.tpl-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tpl-card{border:2px solid #d5e7f7;border-radius:16px;background:#fff;padding:12px 8px;text-align:center;
+  cursor:pointer;transition:.2s;position:relative}
+.tpl-card.active{border-color:var(--main);background:#f2f8fe;box-shadow:0 6px 16px rgba(123,181,230,.22)}
+.tpl-card.active::after{content:"✓";position:absolute;top:6px;right:8px;font-size:11px;font-weight:800;color:var(--main)}
+.tpl-badge{width:36px;height:36px;border-radius:10px;margin:0 auto 6px;display:flex;align-items:center;justify-content:center;font-size:18px}
+.tpl-card h4{font-size:12px;color:var(--deep);font-weight:800}
+.tpl-card p{font-size:10px;color:var(--soft);margin-top:2px;line-height:1.25}
+
+/* 表单卡片 */
+.form-card{background:var(--paper);border-radius:22px;padding:20px 18px;border:2px solid #cce3f7;
+  box-shadow:0 10px 26px rgba(43,88,130,.08);display:flex;flex-direction:column;gap:14px;position:relative}
+.tape-tip{display:inline-block;margin:0 auto 2px;padding:4px 16px;background:rgba(255,238,187,.75);
+  border:1px dashed #e8c973;border-radius:999px;font-size:11.5px;color:#8f6d19;font-weight:700}
+.photo-alert{background:#fdf9ea;border:1.5px dashed #edd587;border-radius:14px;padding:10px 12px;
+  font-size:12.5px;color:#876718;font-weight:700;line-height:1.5;text-align:center}
+
+.field{display:flex;flex-direction:column;gap:5px}
+.field-header{display:flex;justify-content:space-between;align-items:baseline}
+.field label{font-size:13px;font-weight:800;color:var(--deep)}
+.field-hint{font-size:11px;color:var(--soft)}
+.field-tip-box{font-size:11.5px;color:#496b8c;background:#eef5fc;border-radius:8px;padding:7px 10px;line-height:1.45}
+.field input,.field textarea{width:100%;padding:9px 12px;border:1.5px solid #d5e7f7;border-radius:12px;
+  font-size:13.5px;color:var(--ink);background:#fcfdff;font-family:inherit;transition:border-color .2s}
+.field input:focus,.field textarea:focus{outline:none;border-color:var(--main);background:#fff}
+.field textarea{min-height:126px;resize:none;line-height:1.55}
+.field input::placeholder,.field textarea::placeholder{color:#9cb5cc;font-size:12.5px}
+
+/* 12个月折叠输入：双行自适应手账框 + 去除右下角黑点 */
+.months-box{border:1.5px solid #e1eef9;border-radius:14px;padding:12px;background:#f9fcff}
+.months-head{display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.months-head span{font-size:12.5px;font-weight:800;color:var(--deep)}
+.months-head small{font-size:11px;color:var(--soft)}
+.months-list{display:none;flex-direction:column;gap:10px;margin-top:12px}
+.months-list.on{display:flex}
+.m-row{display:flex;align-items:flex-start;gap:8px}
+.m-row b{font-size:12px;color:var(--deep);min-width:36px;padding-top:8px}
+.m-row textarea{flex:1;min-height:54px;padding:7px 10px;border:1.5px solid #d5e7f7;border-radius:10px;
+  font-size:12.5px;line-height:1.45;color:var(--ink);background:#fff;font-family:inherit;resize:none}
+.m-row textarea::placeholder{color:#9cb5cc}
+.m-row textarea:focus{outline:none;border-color:var(--main)}
+
+/* 底部提交与说明 */
+.foot-box{display:flex;flex-direction:column;gap:10px;align-items:center;margin-top:6px}
+.submit-btn{width:100%;padding:14px;border:none;border-radius:999px;
+  background:linear-gradient(135deg,#6aaae3,#8ec7f2);color:#fff;font-size:15px;font-weight:800;
+  letter-spacing:1.5px;box-shadow:0 8px 22px rgba(106,170,227,.35);cursor:pointer}
+.submit-btn:active{transform:scale(.98)}
+.foot-note{font-size:11.5px;color:var(--soft);text-align:center;line-height:1.55;padding:0 6px}
+
+/* 小票弹窗 */
+#ticketModal{position:fixed;inset:0;z-index:100;background:rgba(20,38,58,.68);backdrop-filter:blur(5px);
+  display:none;align-items:center;justify-content:center;padding:20px 16px}
+#ticketModal.on{display:flex}
+.ticket-wrap{width:100%;max-width:350px;max-height:88dvh;display:flex;flex-direction:column;align-items:center;gap:10px}
+.ticket-scroll{width:100%;max-height:72dvh;overflow-y:auto;border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.3);background:#f2f8fe}
+.ticket-img{width:100%;display:block}
+.ticket-tip{color:#fff;font-size:12.5px;letter-spacing:.5px;text-align:center}
+.ticket-btns{display:flex;gap:10px}
+.ticket-btns button,.ticket-btns a{padding:8px 20px;border-radius:999px;font-size:13px;font-weight:800;text-decoration:none;cursor:pointer}
+.ticket-close{border:none;background:#fff;color:var(--deep)}
+.ticket-dl{border:none;background:var(--main);color:#fff}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <!-- 1. 店长招牌与欢迎辞 -->
+  <div class="shop-card">
+    <div class="shop-header">
+      <div class="shop-avatar">
+        <img src="avatar.png" alt="Alkaid" onerror="this.style.display='none';this.nextElementSibling.style.display='inline'">
+        <span style="display:none">🦭</span>
+      </div>
+      <div class="shop-title">
+        <h1>Alkaid的小店</h1>
+        <p>动态交互手账 · 定制信息登记单</p>
+      </div>
+    </div>
+    <div class="shop-welcome">
+      欢迎光临Alkaid的小店 <span class="kaomoji">₍^˶ ╸𖥦  ╸˵^₎⟆</span><br>
+      每一份手账均由店主精心调试与动效封装，希望把大家最珍贵的回忆，做成能永久珍藏的礼物。
+    </div>
+    <div class="shop-rules">
+      <li>交付后支持免费微调细节 1~2 次哦</li>
+      <li>后续节日也将陆续提前上线动态交互手账，可以蹲蹲哦～</li>
+      <li>深度定制提示：如需额外增加视频插槽、特定复杂动画、定制专属背景音乐、特定主题或私人纪念日全案定制，可私聊店主评估工作量定制哦<br><span class="kaomoji">(。ì _ í。)</span></li>
+    </div>
+  </div>
+
+  <!-- 2. 分类标签栏 -->
+  <div class="tabs-outer">
+    <div class="tabs-wrap">
+      <div class="tabs">
+        <div class="tab-pill active">跨年 (2026→2027)</div>
+        <div class="tab-pill">春节 · 筹备中</div>
+        <div class="tab-pill">生日 · 筹备中</div>
+        <div class="tab-pill">纪念日 · 筹备中</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 模板选择卡 -->
+  <div class="tpl-section">
+    <div class="section-title"><span>✦</span>选择手账风格模板</div>
+    <div class="tpl-grid" id="tplGrid">
+      <div class="tpl-card active" data-tpl="蓝白小海豹">
+        <div class="tpl-badge" style="background:#eaf4fc">🦭</div>
+        <h4>蓝白小海豹</h4>
+        <p>冬日初雪·治愈纯音·店长推荐</p>
+      </div>
+      <div class="tpl-card" data-tpl="清甜草莓兔">
+        <div class="tpl-badge" style="background:#fdeff3">🐰</div>
+        <h4>清甜草莓兔</h4>
+        <p>软萌粉白·温润手账贴纸</p>
+      </div>
+      <div class="tpl-card" data-tpl="暖咖曲奇熊">
+        <div class="tpl-badge" style="background:#fbf3e8">🐻</div>
+        <h4>暖咖曲奇熊</h4>
+        <p>冬日燕麦·日系复古胶片感</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. 详细内容填写 -->
+  <div class="form-card">
+    <div class="tape-tip">💡 框内灰色字为默认文案，不填就是使用默认哦</div>
+
+    <div class="photo-alert">
+      📸 相片提示：请在私聊中直接发送 12 张相片原图，发送顺序默认对应 1~12 月回忆相册哦
+    </div>
+
+    <div class="field">
+      <div class="field-header">
+        <label>封面专属问候</label>
+        <span class="field-hint">（开屏名牌展示）</span>
+      </div>
+      <input id="fTo" placeholder="To 某某">
+    </div>
+
+    <div class="field">
+      <div class="field-header"><label>手账主标题</label></div>
+      <input id="fTitle" placeholder="小海豹的 2026 专属手账">
+    </div>
+
+    <div class="field">
+      <div class="field-header"><label>信件标题</label></div>
+      <input id="fLetterTitle" placeholder="写给你的跨年信">
+    </div>
+
+    <div class="field">
+      <div class="field-header"><label>手账信封正文</label></div>
+      <div class="field-tip-box">💬 字数太多可以直接私信发我哦，要默认款可以只填落款名～</div>
+      <textarea id="fLetterBody" placeholder="2026 就要翻页啦。这一年有好天气，也有不太顺的日子，可你还是一步一步走到了这里。
+
+那些开心的瞬间被认真收进了相册，难过的时候也有人陪你一起扛过去。
+
+新的一年，希望你吃得香、睡得好，想做的事慢慢都有回音。2027，也请继续多多指教。"></textarea>
+    </div>
+
+    <div class="field">
+      <div class="field-header"><label>信件落款署名</label></div>
+      <input id="fLetterSign" placeholder="—— 一直陪着你的小海豹">
+    </div>
+
+    <div class="field">
+      <div class="field-header">
+        <label>新年心愿卡内容</label>
+        <span class="field-hint">（手指涂层抹开可见）</span>
+      </div>
+      <input id="fWish" placeholder="2027，我们还要在一起">
+    </div>
+
+    <div class="field">
+      <div class="field-header">
+        <label>海报底部寄语</label>
+        <span class="field-hint">（展示在长按保存海报上）</span>
+      </div>
+      <input id="fPosterLine" placeholder="2026 辛苦啦，2027 你好呀">
+    </div>
+
+    <div class="months-box">
+      <div class="months-head" id="toggleMonths">
+        <span>🗓 1～12 月相册配字自定义（选填）</span>
+        <small id="monthsArrow">展开修改 ▼</small>
+      </div>
+      <div class="months-list" id="monthsList"></div>
+    </div>
+  </div>
+
+  <!-- 5. 提交生成小票 -->
+  <div class="foot-box">
+    <button class="submit-btn" id="genTicketBtn">生成我的点单小票 ✦</button>
+    <p class="foot-note">
+      ※ 渲染动效及音频播放因手机品牌或浏览器内核（如系统自带、夸克、Chrome）可能略有差异，推荐在系统浏览器或夸克全屏打开体验最佳。
+    </p>
+  </div>
+</div>
+
+<!-- 小票长图预览弹窗 -->
+<div id="ticketModal">
+  <div class="ticket-wrap">
+    <div class="ticket-scroll"><img id="ticketImg" class="ticket-img" alt="点单小票"></div>
+    <div class="ticket-tip">✦ 长按上方图片保存，发给店主即可开始制作 ✦</div>
+    <div class="ticket-btns">
+      <button class="ticket-close" id="closeTicketBtn">返回修改</button>
+      <a class="ticket-dl" id="dlTicketBtn" download="Alkaid小店定制小票.png">保存图片</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEFAULT_CAPS = [
+  "新年的第一场雪，悄悄许了一个很小的愿望",
+  "冬天还没走，被窝是全世界最好的地方",
+  "风变软了，出门的理由也变多了",
+  "今天的天空，蓝得像小海豹的肚皮",
+  "把喜欢的歌循环了一整个下午",
+  "夏天来啦，冰淇淋总是化得比吃得快",
+  "去了想去很久的地方",
+  "晚风、晚霞，还有晚一点也没关系的我们",
+  "又长大了一岁，被好好地祝福了",
+  "秋天的第一杯热饮，暖手也暖心",
+  "有点累，但也有被认真照顾好",
+  "这一年，谢谢你一直在"
+];
+
+const DEFAULT_LETTER = "2026 就要翻页啦。这一年有好天气，也有不太顺的日子，可你还是一步一步走到了这里。\n\n那些开心的瞬间被认真收进了相册，难过的时候也有人陪你一起扛过去。\n\n新的一年，希望你吃得香、睡得好，想做的事慢慢都有回音。2027，也请继续多多指教。";
+
+let selectedTpl = "蓝白小海豹";
+let ticketBlobUrl = null;
+
+// 渲染 12 个月双行自适应手账框
+const mList = document.getElementById('monthsList');
+mList.innerHTML = DEFAULT_CAPS.map((cap, i) => `
+  <div class="m-row">
+    <b>${i+1}月</b>
+    <textarea id="mCap_${i}" rows="2" placeholder="${cap}"></textarea>
+  </div>
+`).join('');
+
+document.getElementById('toggleMonths').onclick = () => {
+  const on = mList.classList.toggle('on');
+  document.getElementById('monthsArrow').textContent = on ? '收起 ▲' : '展开修改 ▼';
+};
+
+document.querySelectorAll('.tpl-card').forEach(card => {
+  card.onclick = () => {
+    document.querySelectorAll('.tpl-card').forEach(c => c.classList.remove('active'));
+    card.classList.add('active');
+    selectedTpl = card.dataset.tpl;
+  };
+});
+
+// 实时时间格式化：YYYY/MM/DD HH:mm
+function getNowStr(){
+  const d = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+// 精准自动换行计算
+function wrapText(ctx, text, maxWidth){
+  const result = [];
+  const paragraphs = text.split('\n');
+  for(const p of paragraphs){
+    if(p.trim() === ''){ result.push(''); continue; }
+    let line = '';
+    for(const ch of p){
+      const test = line + ch;
+      if(ctx.measureText(test).width > maxWidth && line){
+        result.push(line);
+        line = ch;
+      } else {
+        line = test;
+      }
+    }
+    if(line) result.push(line);
+  }
+  return result;
+}
+
+// 圆角矩形路径
+function roundRect(g, x, y, w, h, r){
+  g.beginPath();
+  g.moveTo(x+r, y);
+  g.arcTo(x+w, y, x+w, y+h, r);
+  g.arcTo(x+w, y+h, x, y+h, r);
+  g.arcTo(x, y+h, x, y, r);
+  g.arcTo(x, y, x+w, y, r);
+  g.closePath();
+}
+
+// 动态自适应高度生成手账小票
+function makeTicket(){
+  const W = 750;
+  const measureCv = document.createElement('canvas');
+  const mg = measureCv.getContext('2d');
+
+  const to = document.getElementById('fTo').value.trim() || "To 某某";
+  const title = document.getElementById('fTitle').value.trim() || "小海豹的 2026 专属手账";
+  const letterTitle = document.getElementById('fLetterTitle').value.trim() || "写给你的跨年信";
+  const rawBody = document.getElementById('fLetterBody').value.trim() || DEFAULT_LETTER;
+  const letterSign = document.getElementById('fLetterSign').value.trim() || "—— 一直陪着你的小海豹";
+  const wish = document.getElementById('fWish').value.trim() || "2027，我们还要在一起";
+  const posterLine = document.getElementById('fPosterLine').value.trim() || "2026 辛苦啦，2027 你好呀";
+
+  const customMonths = [];
+  for(let i=0; i<12; i++){
+    const v = document.getElementById(`mCap_${i}`).value.trim();
+    if(v) customMonths.push(`【${i+1}月】${v}`);
+  }
+
+  mg.font = '500 22px sans-serif';
+  const rows = [
+    ["选定模板", selectedTpl],
+    ["封面问候", to],
+    ["手账标题", title],
+    ["信件标题", letterTitle],
+    ["新年心愿", wish],
+    ["海报寄语", posterLine],
+    ["信件落款", letterSign]
+  ].map(([k, v]) => ({ k, lines: wrapText(mg, v, 450) }));
+
+  mg.font = '500 20px sans-serif';
+  const bodyLines = wrapText(mg, rawBody, 560);
+
+  mg.font = '500 19px sans-serif';
+  const monthLines = customMonths.length
+    ? customMonths.flatMap(item => wrapText(mg, item, 580))
+    : ["📸 12 张相片原图私信发送 · 配字全部使用默认文案"];
+
+  let H = 195;
+  rows.forEach(r => { H += Math.max(1, r.lines.length) * 32 + 20; });
+  const letterBoxH = 58 + bodyLines.reduce((acc, l) => acc + (l === '' ? 16 : 31), 0) + 24;
+  H += 16 + letterBoxH + 36;
+  const monthBoxH = 44 + monthLines.length * 30 + 18;
+  H += monthBoxH + 175;
+
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+
+  g.fillStyle = '#eaf4fc';
+  g.fillRect(0, 0, W, H);
+
+  g.fillStyle = '#ffffff';
+  roundRect(g, 28, 28, W-56, H-56, 24);
+  g.fill();
+  g.strokeStyle = '#cce3f7';
+  g.lineWidth = 3;
+  g.stroke();
+
+  g.fillStyle = '#2b5882';
+  g.textAlign = 'center';
+  g.font = '800 34px sans-serif';
+  g.fillText("Alkaid的小店 · 定制小票", W/2, 88);
+
+  g.fillStyle = '#758fa8';
+  g.font = '500 20px sans-serif';
+  g.fillText("✦ 沉浸式动态交互手账定制单 ✦", W/2, 126);
+
+  const drawDash = yy => {
+    g.strokeStyle = 'rgba(123,181,230,.5)';
+    g.lineWidth = 2;
+    g.setLineDash([8, 6]);
+    g.beginPath(); g.moveTo(62, yy); g.lineTo(W-62, yy); g.stroke();
+    g.setLineDash([]);
+  };
+  drawDash(154);
+
+  let y = 196;
+  rows.forEach(r => {
+    g.textAlign = 'left';
+    g.font = '700 22px sans-serif';
+    g.fillStyle = '#2b5882';
+    g.fillText(r.k, 68, y);
+    g.font = '500 22px sans-serif';
+    g.fillStyle = '#334455';
+    r.lines.forEach((line, idx) => {
+      g.fillText(line, 212, y + idx * 32);
+    });
+    y += Math.max(1, r.lines.length) * 32 + 20;
+  });
+
+  y += 8;
+  g.fillStyle = '#f4f9fe';
+  roundRect(g, 64, y, W-128, letterBoxH, 16);
+  g.fill();
+  g.strokeStyle = '#d9eaf7';
+  g.lineWidth = 2;
+  g.stroke();
+
+  g.textAlign = 'left';
+  g.font = '700 21px sans-serif';
+  g.fillStyle = '#2b5882';
+  g.fillText("✉ 信件正文内容：", 86, y + 36);
+
+  g.font = '500 20px sans-serif';
+  g.fillStyle = '#47596b';
+  let ly = y + 72;
+  bodyLines.forEach(line => {
+    if(line === ''){ ly += 16; }
+    else { g.fillText(line, 86, ly); ly += 31; }
+  });
+  y += letterBoxH + 34;
+
+  g.textAlign = 'left';
+  g.font = '700 21px sans-serif';
+  g.fillStyle = '#2b5882';
+  g.fillText(`🗓 相册定制配字（已自定义 ${customMonths.length} 处）：`, 68, y);
+  y += 34;
+
+  g.font = '500 19px sans-serif';
+  g.fillStyle = '#4d6175';
+  monthLines.forEach(line => {
+    g.fillText(line, 68, y);
+    y += 30;
+  });
+  if(customMonths.length > 0){
+    g.fillStyle = '#758fa8';
+    g.font = '500 17px sans-serif';
+    g.fillText("（其余未列出月份默认使用原版文案，12 张原图私信按序发送）", 68, y + 4);
+    y += 28;
+  }
+
+  y += 14;
+  drawDash(y);
+  y += 42;
+
+  g.textAlign = 'left';
+  g.font = '600 19px sans-serif';
+  g.fillStyle = '#556e87';
+  g.fillText("提交时间：" + getNowStr(), 68, y + 10);
+  g.font = '500 18px sans-serif';
+  g.fillStyle = '#7d95ad';
+  g.fillText("请长按保存此小票，发给店主排单 ✦", 68, y + 44);
+
+  const bx = W - 266, by = y - 16, bw = 200, bh = 62;
+  const bgGrad = g.createLinearGradient(bx, by, bx + bw, by + bh);
+  bgGrad.addColorStop(0, '#dff0fc');
+  bgGrad.addColorStop(1, '#c8e4fa');
+  g.fillStyle = bgGrad;
+  roundRect(g, bx, by, bw, bh, 31);
+  g.fill();
+  g.strokeStyle = '#ffffff';
+  g.lineWidth = 3;
+  g.stroke();
+
+  g.fillStyle = '#2b5882';
+  g.textAlign = 'center';
+  g.font = '800 18px sans-serif';
+  g.fillText("✦ 已登记 · 待排单 ✦", bx + bw/2, by + 37);
+
+  return c;
+}
+
+document.getElementById('genTicketBtn').onclick = () => {
+  const cv = makeTicket();
+  const dataUrl = cv.toDataURL('image/png');
+  document.getElementById('ticketImg').src = dataUrl;
+  cv.toBlob(blob => {
+    if(ticketBlobUrl) URL.revokeObjectURL(ticketBlobUrl);
+    if(blob){
+      ticketBlobUrl = URL.createObjectURL(blob);
+      document.getElementById('dlTicketBtn').href = ticketBlobUrl;
+    } else {
+      document.getElementById('dlTicketBtn').href = dataUrl;
+    }
+  }, 'image/png');
+  document.getElementById('ticketModal').classList.add('on');
+};
+
+document.getElementById('closeTicketBtn').onclick = () => {
+  document.getElementById('ticketModal').classList.remove('on');
+};
+</script>
+</body>
+</html>
